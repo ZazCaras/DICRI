@@ -1,0 +1,44 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:${MSSQL_VERSION}
+    container_name: dicri-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "${DB_PORT}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+
+  backend:
+    build: ./dicri-backend
+    container_name: dicri-backend
+    ports:
+      - "${BACKEND_PORT}:3000"
+    env_file:
+      - ./dicri-backend/.env
+    depends_on:
+      - sqlserver
+    volumes:
+      - ./dicri-backend:/app
+      - /app/node_modules
+
+  frontend:
+    build: ./dicri-frontend
+    container_name: dicri-frontend
+    ports:
+      - "${FRONTEND_PORT}:5173"
+    volumes:
+      - ./dicri-frontend:/app
+      - /app/node_modules
+    stdin_open: true
+    tty: true
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+    command: ["npm", "run", "dev", "--", "--host"]
+
+    
+
+volumes:
+  mssql-data:
